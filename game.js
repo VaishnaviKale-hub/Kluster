@@ -13,7 +13,7 @@ const createGame = function () {
   };
 
   const update = function () {
-    system.handleInput(game);
+    system.handleStates(game);
   };
 
   const draw = function () {
@@ -21,7 +21,12 @@ const createGame = function () {
     r.ClearBackground(r.WHITE);
 
     system.drawGameArea(game.gameArea);
+
     system.drawMagnets(game.placedMagnets, game.magnet);
+
+    system.drawClusters(game.cluster.detectedClusters, game.magnet);
+
+    system.drawPlayers(game.players);
 
     r.EndDrawing();
   };
