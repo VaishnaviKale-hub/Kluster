@@ -19,9 +19,29 @@ const setup = () => {
     color: r.GRAY,
   };
 
+  const players = {
+    A: {
+      total: 12,
+      current: 12,
+    },
+    B: {
+      total: 12,
+      current: 12,
+    },
+    hasPlayed: false,
+  };
+  players.current = "A";
+
   const placedMagnets = [];
 
   return { gameArea, magnet, placedMagnets, players };
+};
+
+const manageTurn = (players) => {
+  if (players.hasPlayed) {
+    players.current = players.current === "A" ? "B" : "A";
+    hasPlayed = false;
+  }
 };
 
 const isInsideGameArea = (position, gameArea) => {
@@ -34,12 +54,15 @@ const isInsideGameArea = (position, gameArea) => {
   return dx * dx + dy * dy < newRadius * newRadius;
 };
 
-const getPlacedMagnetPos = (placedMagnets, gameArea) => {
+const getPlacedMagnetPos = (placedMagnets, gameArea, players) => {
   if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
     const mousePosition = r.GetMousePosition();
+    manageTurn(players);
 
     if (isInsideGameArea(mousePosition, gameArea)) {
+      console.log(players.current);
       placedMagnets.push(mousePosition);
+      players.hasPlayed = true;
     }
   }
 };
@@ -52,7 +75,7 @@ const drawMagnets = (placedMagnets, magnet) => {
 
 const main = () => {
   const world = setup();
-  const { gameArea, magnet, placedMagnets } = world;
+  const { gameArea, magnet, placedMagnets, players } = world;
 
   while (!r.WindowShouldClose()) {
     r.BeginDrawing();
@@ -66,7 +89,7 @@ const main = () => {
       50,
       r.BLACK,
     );
-    getPlacedMagnetPos(placedMagnets, gameArea);
+    getPlacedMagnetPos(placedMagnets, gameArea, players);
     drawMagnets(placedMagnets, magnet);
     r.EndDrawing();
   }
