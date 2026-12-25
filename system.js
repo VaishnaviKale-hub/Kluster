@@ -23,9 +23,9 @@ const createGameData = function () {
   };
 
   const cluster = {
-    detectedClusters: [],
+    magnets: [],
+    target: null,
     startTime: 0,
-    pauseDuration: 1,
   };
 
   const players = {
@@ -74,25 +74,23 @@ const switchTurn = function (players) {
 const isInsideGameArea = function (position, gameArea) {
   const dx = position.x - gameArea.x;
   const dy = position.y - gameArea.y;
-
   const radius = gameArea.radius - CONFIG.gamePadding;
 
   return dx * dx + dy * dy < radius * radius;
 };
 
-const calcDistance = function (magnet, position) {
-  const dx = magnet.x - position.x;
-  const dy = magnet.y - position.y;
+const calcDistance = function (first, second) {
+  const dx = first.x - second.x;
+  const dy = first.y - second.y;
 
   return Math.sqrt(dx * dx + dy * dy);
 };
 
-const detectCluster = function (placedMagnets, position, magnet) {
-  return placedMagnets.filter((placedMagnet) => {
-    const distance = calcDistance(placedMagnet, position);
-
-    return distance <= magnet.magneticField;
-  });
+const detectCluster = function (magnets, position, magnet) {
+  return magnets.filter(
+    (placedMagnet) =>
+      calcDistance(placedMagnet, position) <= magnet.magneticField,
+  );
 };
 
 const removeClusters = function (game, clusters) {
@@ -104,48 +102,72 @@ const removeClusters = function (game, clusters) {
 const handleMagnetPlacing = function (game) {
   if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
 
-  const { players, gameArea, cluster, magnet } = game;
-
+  const { players, gameArea, cluster, magnet, gameStates } = game;
   const position = r.GetMousePosition();
 
   if (!isInsideGameArea(position, gameArea)) return;
 
-  players.position = position;
+  const clusters = detectCluster(game.placedMagnets, position, magnet);
 
-  cluster.detectedClusters = detectCluster(
-    game.placedMagnets,
-    position,
-    magnet,
-  );
-
-  game.placedMagnets.push(position);
-
-  players[players.current].current -= 1;
-  players.hasPlayed = true;
-
-  if (cluster.detectedClusters.length > 0) {
-    cluster.startTime = r.GetTime();
-    cluster.detectedClusters.push(position);
-    removeClusters(game, cluster.detectedClusters);
-
-    game.gameStates.currentState = game.gameStates.show_clusters;
-
+  if (clusters.length === 0) {
+    game.placedMagnets.push(position);
+    gameStates.currentState = gameStates.turn_end;
     return;
   }
-  game.gameStates.currentState = game.gameStates.turn_end;
+
+  players.position = position;
+  players[players.current].current--;
+  players.hasPlayed = true;
+
+  clusters.push(position);
+  cluster.magnets = clusters.map((magnet) => ({
+    x: magnet.x,
+    y: magnet.y,
+    startX: magnet.x,
+    startY: magnet.y,
+  }));
+  cluster.target = position;
+  cluster.startTime = r.GetTime();
+
+  removeClusters(game, clusters);
+
+  gameStates.currentState = gameStates.show_clusters;
+};
+
+const updateClusterAnimation = function (game) {
+  const { cluster, magnet } = game;
+
+  const progress = Math.min((r.GetTime() - cluster.startTime) / 0.4, 1);
+
+  for (const movingMagnet of cluster.magnets) {
+    const dx = cluster.target.x - movingMagnet.startX;
+    const dy = cluster.target.y - movingMagnet.startY;
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const stoppingDistance = magnet.radius * 2;
+
+    const targetX = cluster.target.x - (dx / distance) * stoppingDistance;
+    const targetY = cluster.target.y - (dy / distance) * stoppingDistance;
+
+    movingMagnet.x =
+      movingMagnet.startX + (targetX - movingMagnet.startX) * progress;
+
+    movingMagnet.y =
+      movingMagnet.startY + (targetY - movingMagnet.startY) * progress;
+  }
 };
 
 const showClusters = function (game) {
-  const { gameStates, players, cluster } = game;
+  const { cluster, players, gameStates } = game;
 
-  const elapsedTime = r.GetTime() - cluster.startTime;
+  updateClusterAnimation(game);
 
-  if (elapsedTime < cluster.pauseDuration) {
-    return;
-  }
-  players[players.current].current += cluster.detectedClusters.length;
+  if (r.GetTime() - cluster.startTime < 1) return;
 
-  cluster.detectedClusters = [];
+  players[players.current].current += cluster.magnets.length;
+
+  cluster.magnets = [];
+  cluster.target = null;
   cluster.startTime = 0;
 
   gameStates.currentState = gameStates.turn_end;
@@ -172,22 +194,22 @@ const drawMagnets = function (placedMagnets, magnet) {
   }
 };
 
-const drawClusters = function (clusters, magnet) {
-  for (const position of clusters) {
-    r.DrawCircle(position.x, position.y, magnet.radius, r.GRAY);
+const drawClusters = function (magnets, target, magnet) {
+  r.DrawCircle(target.x, target.y, magnet.radius, magnet.color);
+
+  for (const position of magnets) {
+    r.DrawCircle(position.x, position.y, magnet.radius, magnet.color);
   }
 };
 
 const drawPlayers = function (players) {
   r.DrawText(`Player A : ${players.A.current}`, 50, 40, 40, r.BLACK);
-
   r.DrawText(`Player B : ${players.B.current}`, 50, 100, 40, r.BLACK);
-
   r.DrawText(`Current Player: ${players.current}`, 570, 40, 40, r.BLACK);
 };
 
 const handleStates = function (game) {
-  const { gameStates } = game;
+  const { gameStates, players } = game;
 
   switch (gameStates.currentState) {
     case gameStates.start:
@@ -203,8 +225,7 @@ const handleStates = function (game) {
       break;
 
     case gameStates.turn_end:
-      switchTurn(game.players);
-
+      switchTurn(players);
       gameStates.currentState = gameStates.magnet_placing;
       break;
 
@@ -216,13 +237,20 @@ const handleStates = function (game) {
   }
 };
 
+const drawGame = function (game) {
+  drawGameArea(game.gameArea);
+  drawMagnets(game.placedMagnets, game.magnet);
+
+  if (game.cluster.target) {
+    drawClusters(game.cluster.magnets, game.cluster.target, game.magnet);
+  }
+
+  drawPlayers(game.players);
+};
+
 module.exports = {
   CONFIG,
   createGameData,
   handleStates,
-  handleMagnetPlacing,
-  drawGameArea,
-  drawMagnets,
-  drawClusters,
-  drawPlayers,
+  drawGame,
 };

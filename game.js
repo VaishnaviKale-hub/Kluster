@@ -19,15 +19,7 @@ const createGame = function () {
   const draw = function () {
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
-
-    system.drawGameArea(game.gameArea);
-
-    system.drawMagnets(game.placedMagnets, game.magnet);
-
-    system.drawClusters(game.cluster.detectedClusters, game.magnet);
-
-    system.drawPlayers(game.players);
-
+    system.drawGame(game);
     r.EndDrawing();
   };
 
