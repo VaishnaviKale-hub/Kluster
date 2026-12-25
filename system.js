@@ -1,7 +1,7 @@
 const r = require("raylib");
 
 const CONFIG = {
-  width: 1000,
+  width: 1100,
   height: 1000,
   fps: 60,
   gameRadius: 400,
@@ -31,12 +31,12 @@ const createGameData = function () {
   const players = {
     A: {
       total: 12,
-      current: 12,
+      currentMagnet: 12,
     },
 
     B: {
       total: 12,
-      current: 12,
+      currentMagnet: 12,
     },
 
     current: "A",
@@ -99,39 +99,52 @@ const removeClusters = function (game, clusters) {
   );
 };
 
-const handleMagnetPlacing = function (game) {
-  if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
+const manageClusters = function (game, clusterMagnets, cluster, position) {
+  clusterMagnets.push(position);
 
-  const { players, gameArea, cluster, magnet, gameStates } = game;
-  const position = r.GetMousePosition();
-
-  if (!isInsideGameArea(position, gameArea)) return;
-
-  const clusters = detectCluster(game.placedMagnets, position, magnet);
-
-  if (clusters.length === 0) {
-    game.placedMagnets.push(position);
-    gameStates.currentState = gameStates.turn_end;
-    return;
-  }
-
-  players.position = position;
-  players[players.current].current--;
-  players.hasPlayed = true;
-
-  clusters.push(position);
-  cluster.magnets = clusters.map((magnet) => ({
+  cluster.magnets = clusterMagnets.map((magnet) => ({
     x: magnet.x,
     y: magnet.y,
     startX: magnet.x,
     startY: magnet.y,
   }));
+
   cluster.target = position;
   cluster.startTime = r.GetTime();
 
-  removeClusters(game, clusters);
+  removeClusters(game, clusterMagnets);
+  game.gameStates.currentState = game.gameStates.show_clusters;
 
-  gameStates.currentState = gameStates.show_clusters;
+  return;
+};
+
+const updatePlayer = function (players, position) {
+  players.position = position;
+  players[players.current].currentMagnet--;
+  players.hasPlayed = true;
+};
+
+const handleMagnetPlacing = function (game) {
+  if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
+
+  const { players, gameArea, cluster, magnet, gameStates } = game;
+
+  const position = r.GetMousePosition();
+
+  if (!isInsideGameArea(position, gameArea)) return;
+
+  const clusterMagnets = detectCluster(game.placedMagnets, position, magnet);
+
+  if (clusterMagnets.length > 0) {
+    manageClusters(game, clusterMagnets, cluster, position, magnet);
+    players.hasPlayed = true;
+    return;
+  }
+
+  game.placedMagnets.push(position);
+  updatePlayer(players, position);
+
+  gameStates.currentState = gameStates.turn_end;
 };
 
 const updateClusterAnimation = function (game) {
@@ -144,6 +157,9 @@ const updateClusterAnimation = function (game) {
     const dy = cluster.target.y - movingMagnet.startY;
 
     const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance === 0) continue;
+
     const stoppingDistance = magnet.radius * 2;
 
     const targetX = cluster.target.x - (dx / distance) * stoppingDistance;
@@ -164,7 +180,7 @@ const showClusters = function (game) {
 
   if (r.GetTime() - cluster.startTime < 1) return;
 
-  players[players.current].current += cluster.magnets.length;
+  players[players.current].currentMagnet += cluster.magnets.length;
 
   cluster.magnets = [];
   cluster.target = null;
@@ -203,8 +219,8 @@ const drawClusters = function (magnets, target, magnet) {
 };
 
 const drawPlayers = function (players) {
-  r.DrawText(`Player A : ${players.A.current}`, 50, 40, 40, r.BLACK);
-  r.DrawText(`Player B : ${players.B.current}`, 50, 100, 40, r.BLACK);
+  r.DrawText(`Player A : ${players.A.currentMagnet}`, 50, 40, 40, r.BLACK);
+  r.DrawText(`Player B : ${players.B.currentMagnet}`, 50, 100, 40, r.BLACK);
   r.DrawText(`Current Player: ${players.current}`, 570, 40, 40, r.BLACK);
 };
 
