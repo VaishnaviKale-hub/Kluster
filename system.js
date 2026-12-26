@@ -180,7 +180,7 @@ const showClusters = function (game) {
 
   if (r.GetTime() - cluster.startTime < 1) return;
 
-  players[players.current].currentMagnet += cluster.magnets.length;
+  players[players.current].currentMagnet += cluster.magnets.length - 1;
 
   cluster.magnets = [];
   cluster.target = null;
