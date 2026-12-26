@@ -1,4 +1,5 @@
 const r = require("raylib");
+
 const {
   handleMagnetPlacing,
   showClusters,
@@ -18,6 +19,7 @@ const CONFIG = {
 
 const createGameData = function () {
   const gameArea = {
+    texture: r.LoadTexture("assets/cord.png"),
     x: CONFIG.width / 2,
     y: CONFIG.height / 2,
     radius: CONFIG.gameRadius,
@@ -25,8 +27,9 @@ const createGameData = function () {
 
   const magnet = {
     radius: CONFIG.magnetRadius,
-    color: r.GRAY,
+    color: r.BLACK,
     magneticField: 100,
+    texture: r.LoadTexture("assets/magnet.png"),
   };
 
   const cluster = {
@@ -60,7 +63,11 @@ const createGameData = function () {
     isGameOver: false,
   };
 
+  const background = r.LoadTexture("assets/background.png");
+
+  console.log(background);
   return {
+    background,
     gameArea,
     gameStates,
     magnet,

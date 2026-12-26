@@ -15,7 +15,6 @@ const resetGame = function (game) {
     B: {
       currentMagnet: 12,
     },
-
     current: "A",
     position: null,
     hasPlayed: false,
@@ -167,30 +166,33 @@ const showClusters = function (game) {
 };
 
 const drawGameArea = function (gameArea) {
-  r.DrawRing(
+  const diameter = gameArea.radius * 2 + 100;
+
+  r.DrawTexturePro(
+    gameArea.texture,
     {
-      x: gameArea.x,
-      y: gameArea.y,
+      x: 0,
+      y: 0,
+      width: gameArea.texture.width,
+      height: gameArea.texture.height,
     },
-    gameArea.radius - 10,
-    gameArea.radius,
+    {
+      x: gameArea.x - gameArea.radius,
+      y: gameArea.y - gameArea.radius,
+      width: diameter,
+      height: diameter,
+    },
+    {
+      x: 50,
+      y: 50,
+    },
     0,
-    360,
-    50,
-    r.BLACK,
+    r.WHITE,
   );
 };
 
 const drawMagnets = function (placedMagnets, magnet) {
   for (const position of placedMagnets) {
-    r.DrawCircle(position.x, position.y, magnet.radius, magnet.color);
-  }
-};
-
-const drawClusters = function (magnets, target, magnet) {
-  r.DrawCircle(target.x, target.y, magnet.radius, magnet.color);
-
-  for (const position of magnets) {
     r.DrawCircle(position.x, position.y, magnet.radius, magnet.color);
   }
 };
@@ -234,12 +236,37 @@ const drawRestart = (players) => {
   );
 };
 
+const drawBackground = function (background) {
+  r.DrawTexturePro(
+    background,
+    {
+      x: 0,
+      y: 0,
+      width: background.width,
+      height: background.height,
+    },
+    {
+      x: 0,
+      y: 0,
+      width: r.GetScreenWidth(),
+      height: r.GetScreenHeight(),
+    },
+    {
+      x: 0,
+      y: 0,
+    },
+    0,
+    r.WHITE,
+  );
+};
+
 const drawGame = function (game) {
+  drawBackground(game.background);
   drawGameArea(game.gameArea);
   drawMagnets(game.placedMagnets, game.magnet);
 
   if (game.cluster.target) {
-    drawClusters(game.cluster.magnets, game.cluster.target, game.magnet);
+    drawMagnets(game.cluster.magnets, game.magnet);
   }
   if (game.gameStates.isGameOver) {
     drawRestart(game.players);
