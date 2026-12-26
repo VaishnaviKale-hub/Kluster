@@ -134,9 +134,9 @@ const updateClusterAnimation = function (game) {
 
     const distance = Math.sqrt(dx * dx + dy * dy);
 
-    if (distance === 0) continue;
+    if (distance <= 0) continue;
 
-    const stoppingDistance = magnet.radius * 2;
+    const stoppingDistance = Math.min(distance, magnet.radius * 2);
 
     const targetX = cluster.target.x - (dx / distance) * stoppingDistance;
     const targetY = cluster.target.y - (dy / distance) * stoppingDistance;
