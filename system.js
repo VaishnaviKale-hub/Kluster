@@ -30,11 +30,11 @@ const createGameData = function () {
 
   const players = {
     A: {
-      currentMagnet: 4,
+      currentMagnet: 12,
     },
 
     B: {
-      currentMagnet: 4,
+      currentMagnet: 12,
     },
 
     current: "A",
@@ -72,11 +72,11 @@ const resetGame = function (game) {
 
   game.players = {
     A: {
-      currentMagnet: 4,
+      currentMagnet: 12,
     },
 
     B: {
-      currentMagnet: 4,
+      currentMagnet: 12,
     },
 
     current: "A",
