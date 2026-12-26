@@ -19,7 +19,9 @@ const createGame = function () {
   const draw = function () {
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
+
     system.drawGame(game);
+
     r.EndDrawing();
   };
 

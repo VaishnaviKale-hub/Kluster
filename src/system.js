@@ -1,13 +1,13 @@
 const r = require("raylib");
 
+const { drawGame } = require("./drawUI");
 const {
-  handleMagnetPlacing,
-  showClusters,
+  handleMagnetPlacement,
+  showCluster,
   switchTurn,
   handleGameOver,
   handleRestart,
-  drawGame,
-} = require("./gameLogic");
+} = require("./stateHandlers");
 
 const CONFIG = {
   width: 1100,
@@ -54,19 +54,18 @@ const createGameData = function () {
   };
 
   const gameStates = {
-    start: "start",
-    magnet_placing: "magnet_placing",
-    show_clusters: "show_clusters",
-    turn_end: "turn_end",
-    game_over: "game_over",
-    restart: "restart",
-    currentState: "start",
-    isGameOver: false,
+    START: "START",
+    MAGNET_PLACING: "MAGNET_PLACING",
+    SHOW_CLUSTER: "SHOW_CLUSTER",
+    TURN_END: "TURN_END",
+    GAME_END: "GAME_END",
+    RESTART: "RESTART",
+    CURRENT_STATE: "START",
+    IS_GAME_OVER: false,
   };
 
   const background = r.LoadTexture("assets/background.png");
 
-  console.log(background);
   return {
     background,
     gameArea,
@@ -81,28 +80,28 @@ const createGameData = function () {
 const handleStates = function (game) {
   const { gameStates, players } = game;
 
-  switch (gameStates.currentState) {
-    case gameStates.start:
-      gameStates.currentState = gameStates.magnet_placing;
+  switch (gameStates.CURRENT_STATE) {
+    case gameStates.START:
+      gameStates.CURRENT_STATE = gameStates.MAGNET_PLACING;
       break;
 
-    case gameStates.magnet_placing:
-      handleMagnetPlacing(game);
+    case gameStates.MAGNET_PLACING:
+      handleMagnetPlacement(game);
       break;
 
-    case gameStates.show_clusters:
-      showClusters(game);
+    case gameStates.SHOW_CLUSTER:
+      showCluster(game);
       break;
 
-    case gameStates.turn_end:
+    case gameStates.TURN_END:
       switchTurn(players, gameStates);
       break;
 
-    case gameStates.game_over:
+    case gameStates.GAME_OVER:
       handleGameOver(gameStates);
       break;
 
-    case gameStates.restart:
+    case gameStates.RESTART:
       handleRestart(game);
       break;
   }

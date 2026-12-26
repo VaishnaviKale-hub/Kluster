@@ -1,5 +1,5 @@
 const r = require("raylib");
-const createGame = require("./game");
+const createGame = require("./src/game");
 
 const game = createGame();
 
