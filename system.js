@@ -30,13 +30,11 @@ const createGameData = function () {
 
   const players = {
     A: {
-      total: 12,
-      currentMagnet: 12,
+      currentMagnet: 4,
     },
 
     B: {
-      total: 12,
-      currentMagnet: 12,
+      currentMagnet: 4,
     },
 
     current: "A",
@@ -52,6 +50,7 @@ const createGameData = function () {
     game_over: "game_over",
     restart: "restart",
     currentState: "start",
+    isGameOver: false,
   };
 
   return {
@@ -64,11 +63,52 @@ const createGameData = function () {
   };
 };
 
-const switchTurn = function (players) {
+const resetGame = function (game) {
+  game.cluster = {
+    magnets: [],
+    target: null,
+    startTime: 0,
+  };
+
+  game.players = {
+    A: {
+      currentMagnet: 4,
+    },
+
+    B: {
+      currentMagnet: 4,
+    },
+
+    current: "A",
+    position: null,
+    hasPlayed: false,
+  };
+
+  game.gameStates = {
+    ...game.gameStates,
+    currentState: game.gameStates.magnet_placing,
+    isGameOver: false,
+  };
+
+  game.placedMagnets = [];
+};
+
+const switchTurn = function (players, gameStates) {
   if (!players.hasPlayed) return;
+
+  const {
+    A: { currentMagnet: score1 },
+    B: { currentMagnet: score2 },
+  } = players;
+
+  if (score1 * score2 === 0) {
+    gameStates.currentState = gameStates.game_over;
+    return;
+  }
 
   players.current = players.current === "A" ? "B" : "A";
   players.hasPlayed = false;
+  gameStates.currentState = gameStates.magnet_placing;
 };
 
 const isInsideGameArea = function (position, gameArea) {
@@ -128,7 +168,6 @@ const handleMagnetPlacing = function (game) {
   if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
 
   const { players, gameArea, cluster, magnet, gameStates } = game;
-
   const position = r.GetMousePosition();
 
   if (!isInsideGameArea(position, gameArea)) return;
@@ -224,6 +263,39 @@ const drawPlayers = function (players) {
   r.DrawText(`Current Player: ${players.current}`, 570, 40, 40, r.BLACK);
 };
 
+const handleGameOver = function (gameStates) {
+  gameStates.isGameOver = true;
+  gameStates.currentState = gameStates.restart;
+};
+
+const handleRestart = function (game) {
+  if (r.IsKeyPressed(r.KEY_R)) {
+    resetGame(game);
+  }
+};
+
+const drawRestart = (players) => {
+  const restart = "Press 'R' for restart the game";
+  const restartWidth = r.MeasureText(restart, 25);
+  const winner = players.A.currentMagnet === 0 ? "Player A" : "Player B";
+
+  r.DrawText(
+    `${winner} Won`,
+    r.GetScreenWidth() / 2 - restartWidth / 3,
+    r.GetScreenHeight() / 2.5,
+    40,
+    r.GREEN,
+  );
+
+  r.DrawText(
+    restart,
+    r.GetScreenWidth() / 2 - restartWidth / 1.5,
+    r.GetScreenHeight() / 2,
+    35,
+    r.GOLD,
+  );
+};
+
 const handleStates = function (game) {
   const { gameStates, players } = game;
 
@@ -241,14 +313,15 @@ const handleStates = function (game) {
       break;
 
     case gameStates.turn_end:
-      switchTurn(players);
-      gameStates.currentState = gameStates.magnet_placing;
+      switchTurn(players, gameStates);
       break;
 
     case gameStates.game_over:
+      handleGameOver(gameStates);
       break;
 
     case gameStates.restart:
+      handleRestart(game);
       break;
   }
 };
@@ -259,6 +332,9 @@ const drawGame = function (game) {
 
   if (game.cluster.target) {
     drawClusters(game.cluster.magnets, game.cluster.target, game.magnet);
+  }
+  if (game.gameStates.isGameOver) {
+    drawRestart(game.players);
   }
 
   drawPlayers(game.players);
