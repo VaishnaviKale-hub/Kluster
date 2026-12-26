@@ -15,13 +15,14 @@ const CONFIG = {
   fps: 60,
   gameRadius: 400,
   magnetRadius: 30,
+  offset: 50,
 };
 
 const createGameData = function () {
   const gameArea = {
     texture: r.LoadTexture("assets/cord.png"),
     x: CONFIG.width / 2,
-    y: CONFIG.height / 2,
+    y: CONFIG.height / 2 + CONFIG.offset,
     radius: CONFIG.gameRadius,
   };
 
